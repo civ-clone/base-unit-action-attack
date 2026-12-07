@@ -214,6 +214,29 @@ describe('Attack: BattleStrength and AttackRolls', (): void => {
       expect(draws.length).to.equal(6);
     });
 
+    it('should still make one roll when every answer is below 1', (): void => {
+      const {
+          attackerPlayer,
+          defenderPlayer,
+          events,
+          from,
+          ruleRegistry,
+          to,
+          unit,
+          unitRegistry,
+        } = setUp(),
+        attacker = unit(from, attackerPlayer, 1, 1),
+        defender = unit(to, defenderPlayer, 1, 1),
+        { draws, rng } = scripted(0.4, 0.6);
+
+      ruleRegistry.register(rolls(0), rolls(-2));
+
+      new Attack(from, to, attacker, ruleRegistry, unitRegistry, rng).perform();
+
+      expect(draws).to.deep.equal([0.4, 0.6]);
+      expect(events[0]).to.deep.equal(['defeated', attacker, defender]);
+    });
+
     it('should not be asked when a `CombatResolver` decides the battle', (): void => {
       const {
           attackerPlayer,
