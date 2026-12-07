@@ -21,6 +21,13 @@ export declare class Attack extends Action {
   );
   perform(): void;
   /**
+   * Whether the attacker wins the single roll, `attack × power × random ≥ defence × random` with the attacker's draw
+   *  first, as many times in a row as the `AttackRolls` rules ask (the largest answer, once with none). The first roll
+   *  it loses ends the battle. An attack of 0 never wins, as v474.05's `rand_scaled(0) > rand_scaled(def)` never does,
+   *  but its roll is still drawn.
+   */
+  private winsRolls;
+  /**
    * The candidates in the order the `DefenderRank` rules score them, highest first; equal scores keep the square's
    *  order. A unit's score is the first answer that isn't `undefined`, its defence if there is none, and `-Infinity`
    *  for `NaN`.

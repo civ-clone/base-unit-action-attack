@@ -7,6 +7,8 @@ import {
   instance as unitRegistryInstance,
 } from '@civ-clone/core-unit/UnitRegistry';
 import Action from '@civ-clone/core-unit/Action';
+import AttackRolls from './Rules/AttackRolls';
+import BattleStrength from './Rules/BattleStrength';
 import CombatResolver, {
   CombatResult,
 } from '@civ-clone/core-unit/Rules/CombatResolver';
@@ -58,20 +60,30 @@ export class Attack extends Action {
               ([, [, a]], [, [, b]]): number => b.value() - a.value()
             )
           : this.rankDefenders(candidates),
-      power = Math.min(1, this.unit().moves().value()),
-      result = this.ruleRegistry()
-        .process(
-          CombatResolver,
-          this.unit(),
-          defender,
-          attack,
-          defence,
-          power,
-          this._randomNumberGenerator
-        )
-        .find(
-          (answer: CombatResult | undefined): boolean => answer !== undefined
-        );
+      power = Math.min(1, this.unit().moves().value());
+
+    // The handicaps that are part of the fight, not of choosing who fights it.
+    this.ruleRegistry().process(
+      BattleStrength,
+      this.unit(),
+      defender,
+      attack,
+      defence
+    );
+
+    const result = this.ruleRegistry()
+      .process(
+        CombatResolver,
+        this.unit(),
+        defender,
+        attack,
+        defence,
+        power,
+        this._randomNumberGenerator
+      )
+      .find(
+        (answer: CombatResult | undefined): boolean => answer !== undefined
+      );
 
     if (result !== undefined) {
       this.resolve(result, defender, power);
@@ -79,10 +91,7 @@ export class Attack extends Action {
       return;
     }
 
-    if (
-      attack.value() * power * this._randomNumberGenerator() >=
-      defence.value() * this._randomNumberGenerator()
-    ) {
+    if (this.winsRolls(defender, attack, defence, power)) {
       this.ruleRegistry().process(Defeated, defender, this.unit(), this);
 
       this.unit().moves().subtract(power, this.constructor.name);
@@ -95,6 +104,41 @@ export class Attack extends Action {
     this.ruleRegistry().process(Defeated, this.unit(), defender, this);
 
     this.ruleRegistry().process(Moved, this.unit(), this);
+  }
+
+  /**
+   * Whether the attacker wins the single roll, `attack × power × random ≥ defence × random` with the attacker's draw
+   *  first, as many times in a row as the `AttackRolls` rules ask (the largest answer, once with none). The first roll
+   *  it loses ends the battle. An attack of 0 never wins, as v474.05's `rand_scaled(0) > rand_scaled(def)` never does,
+   *  but its roll is still drawn.
+   */
+  private winsRolls(
+    defender: Unit,
+    attack: ReturnType<typeof strength>[0],
+    defence: ReturnType<typeof strength>[1],
+    power: number
+  ): boolean {
+    const rolls = this.ruleRegistry()
+      .process(AttackRolls, this.unit(), defender, attack, defence)
+      .reduce(
+        (most: number, answer: number | undefined): number =>
+          typeof answer === 'number' && Number.isFinite(answer)
+            ? Math.max(most, Math.floor(answer))
+            : most,
+        1
+      );
+
+    for (let roll = 0; roll < rolls; roll++) {
+      const won =
+        attack.value() * power * this._randomNumberGenerator() >=
+        defence.value() * this._randomNumberGenerator();
+
+      if (!won || attack.value() <= 0) {
+        return false;
+      }
+    }
+
+    return true;
   }
 
   /**
