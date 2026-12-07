@@ -4,6 +4,8 @@ exports.Attack = exports.CombatResultError = void 0;
 const RuleRegistry_1 = require("@civ-clone/core-rule/RuleRegistry");
 const UnitRegistry_1 = require("@civ-clone/core-unit/UnitRegistry");
 const Action_1 = require("@civ-clone/core-unit/Action");
+const AttackRolls_1 = require("./Rules/AttackRolls");
+const BattleStrength_1 = require("./Rules/BattleStrength");
 const CombatResolver_1 = require("@civ-clone/core-unit/Rules/CombatResolver");
 const Damaged_1 = require("@civ-clone/core-unit/Rules/Damaged");
 const Defeated_1 = require("@civ-clone/core-unit/Rules/Defeated");
@@ -33,15 +35,17 @@ class Attack extends Action_1.default {
             (0, strength_1.default)(this.unit(), unit, this.ruleRegistry()),
         ]), [[defender, [attack, defence]]] = this.ruleRegistry().get(DefenderRank_1.default).length === 0
             ? candidates.sort(([, [, a]], [, [, b]]) => b.value() - a.value())
-            : this.rankDefenders(candidates), power = Math.min(1, this.unit().moves().value()), result = this.ruleRegistry()
+            : this.rankDefenders(candidates), power = Math.min(1, this.unit().moves().value());
+        // The handicaps that are part of the fight, not of choosing who fights it.
+        this.ruleRegistry().process(BattleStrength_1.default, this.unit(), defender, attack, defence);
+        const result = this.ruleRegistry()
             .process(CombatResolver_1.default, this.unit(), defender, attack, defence, power, this._randomNumberGenerator)
             .find((answer) => answer !== undefined);
         if (result !== undefined) {
             this.resolve(result, defender, power);
             return;
         }
-        if (attack.value() * power * this._randomNumberGenerator() >=
-            defence.value() * this._randomNumberGenerator()) {
+        if (this.winsRolls(defender, attack, defence, power)) {
             this.ruleRegistry().process(Defeated_1.default, defender, this.unit(), this);
             this.unit().moves().subtract(power, this.constructor.name);
             this.ruleRegistry().process(Moved_1.default, this.unit(), this);
@@ -49,6 +53,27 @@ class Attack extends Action_1.default {
         }
         this.ruleRegistry().process(Defeated_1.default, this.unit(), defender, this);
         this.ruleRegistry().process(Moved_1.default, this.unit(), this);
+    }
+    /**
+     * Whether the attacker wins the single roll, `attack × power × random ≥ defence × random` with the attacker's draw
+     *  first, as many times in a row as the `AttackRolls` rules ask (the largest answer, once with none). The first roll
+     *  it loses ends the battle. An attack of 0 never wins, as v474.05's `rand_scaled(0) > rand_scaled(def)` never does,
+     *  but its roll is still drawn.
+     */
+    winsRolls(defender, attack, defence, power) {
+        const rolls = this.ruleRegistry()
+            .process(AttackRolls_1.default, this.unit(), defender, attack, defence)
+            .reduce((most, answer) => typeof answer === 'number' && Number.isFinite(answer)
+            ? Math.max(most, Math.floor(answer))
+            : most, 1);
+        for (let roll = 0; roll < rolls; roll++) {
+            const won = attack.value() * power * this._randomNumberGenerator() >=
+                defence.value() * this._randomNumberGenerator();
+            if (!won || attack.value() <= 0) {
+                return false;
+            }
+        }
+        return true;
     }
     /**
      * The candidates in the order the `DefenderRank` rules score them, highest first; equal scores keep the square's

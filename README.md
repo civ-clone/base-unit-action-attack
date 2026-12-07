@@ -16,5 +16,16 @@ Two optional core-unit rules change that, and a game that registers neither figh
   `Moved`. A result must name the attacker and the defender as winner and loser and leave the winner alive (damage
   below its `HitPoints`); otherwise `perform` throws `CombatResultError` and changes nothing.
 
+This package adds two rules of its own, which `Attack` processes once the defender is chosen:
+
+- `BattleStrength` changes the strengths of the battle itself, as `Strength` does, but only for the fight: not for
+  choosing the defender or for what `strength()` gives a computer player's estimate. A `CombatResolver` gets the
+  strengths it leaves. (Civ1's difficulty levels halve the computer players' attacks on the human this way.)
+- `AttackRolls` asks for more than one roll: the attacker must win each, and the first it loses ends the battle as a
+  defeat. The largest answer is used, and it applies only to the single roll, not to a `CombatResolver`. (Civ1's
+  barbarians must win twice against a city.)
+
+An attack of 0 never wins the single roll, though its numbers are still drawn.
+
 Each rule's first answer that isn't `undefined` is used (a `NaN` score ranks last). A rule declines through its
 criteria; every matching rule still runs, so only one resolver should match a battle.
