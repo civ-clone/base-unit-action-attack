@@ -26,13 +26,14 @@ This package adds two rules of its own, which `Attack` processes once the defend
   barbarians must win twice against a city.)
 
 Once the battle is decided, and before the loser is `Defeated`, `Attack` processes `BattleFought` (`winner, loser,
-action, attack, defence`), whichever way it went and whether the single roll or a `CombatResolver` decided it.
-`attack` and `defence` are the strengths it was fought at: for the single roll, the attack times the share of a full
-attack the attacker had the moves for, and the defence, both after the `BattleStrength` rules; for a resolver's battle,
-the `attack` and `defence` its result gives, where it gives them as numbers, otherwise the strengths it was given. Both
+action, attack, defence`), whichever way it went and whether the single roll or a `CombatResolver` decided it. `attack`
+and `defence` are the strengths it was fought at: for the single roll, the attack times the share of a full attack the
+attacker had the moves for, and the defence, both after the `BattleStrength` rules; for a resolver's battle, the
+`attack` and `defence` its result gives, where it gives them as numbers, otherwise the strengths it was given. Both
 units are still on the map then, so a rule can read anything else of the battle too, which a `Defeated` rule of another
-package can't count on: a game's own `Defeated` rules may already have destroyed the loser or promoted the winner. A winner that took damage in a resolver's battle has it already; a winning attacker hasn't spent its moves.
-`BattleFought` is given from `Attack` too, so a package can find it through a module every release has.
+package can't count on: a game's own `Defeated` rules may already have destroyed the loser or promoted the winner. A
+winner that took damage in a resolver's battle has it already; a winning attacker hasn't spent its moves. `BattleFought`
+is given from `Attack` too, so a package can find it through a module every release has.
 
 An attack of 0 never wins the single roll, though its numbers are still drawn.
 

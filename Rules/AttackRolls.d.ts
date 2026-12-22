@@ -11,8 +11,6 @@ import Unit from '@civ-clone/core-unit/Unit';
  * Civ1's barbarians are such an attacker: v474.05's `battle()` (civd `BATTLE.C`) has a barbarian that wins against a
  *  city roll again, and the defender holds if it wins that one.
  */
-export declare class AttackRolls extends Rule<
-  [Unit, Unit, Attack, Defence],
-  number
-> {}
+export declare class AttackRolls extends Rule<[Unit, Unit, Attack, Defence], number> {
+}
 export default AttackRolls;
