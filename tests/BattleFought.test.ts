@@ -43,6 +43,60 @@ describe('Attack: BattleFought', (): void => {
       )
     );
 
+  it('should change nothing in a battle with no BattleFought rule: the same rolls, the same result, the same moves', (): void => {
+    const run = (withRule: boolean) => {
+      const {
+          attackerPlayer,
+          defenderPlayer,
+          from,
+          ruleRegistry,
+          to,
+          unit,
+          unitRegistry,
+        } = setUp(),
+        attacker = unit(from, attackerPlayer, 2, 1),
+        defender = unit(to, defenderPlayer, 1, 1),
+        seen: [string, Unit, Unit, ...any[]][] = [],
+        rolls = scripted(0.9, 0.1);
+
+      if (withRule) {
+        listen(ruleRegistry, seen);
+      } else {
+        ruleRegistry.register(
+          new Defeated(
+            new High(),
+            new Effect((loser: Unit, winner: Unit): void => {
+              seen.push(['defeated', loser, winner]);
+
+              loser.destroy(winner.player());
+            })
+          )
+        );
+      }
+
+      new Attack(
+        from,
+        to,
+        attacker,
+        ruleRegistry,
+        unitRegistry,
+        rolls.rng
+      ).perform();
+
+      return [
+        seen.filter(([what]) => what === 'defeated').length,
+        defender.destroyed(),
+        attacker.destroyed(),
+        attacker.moves().value(),
+        rolls.draws.length,
+      ];
+    };
+
+    expect(run(false)).to.deep.equal(run(true));
+    // The defender was defeated once, either way.
+    expect(run(false)[0]).to.equal(1);
+  });
+
   it('should be processed for a winning attacker before the defender is defeated', (): void => {
     const {
         attackerPlayer,
