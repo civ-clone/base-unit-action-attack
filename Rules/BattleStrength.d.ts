@@ -12,6 +12,8 @@ import Unit from '@civ-clone/core-unit/Unit';
  *
  * With a `CombatResolver`, the strengths these rules give are the ones the resolver gets.
  */
-export declare class BattleStrength extends Rule<[Unit, Unit, Attack, Defence], void> {
-}
+export declare class BattleStrength extends Rule<
+  [Unit, Unit, Attack, Defence],
+  void
+> {}
 export default BattleStrength;

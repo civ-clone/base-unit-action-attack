@@ -14,12 +14,8 @@ import Unit from '@civ-clone/core-unit/Unit';
  * Listen here, rather than with a `Defeated` rule, for what depends on the battle itself (its odds, say): a game's own
  *  `Defeated` rules may destroy the loser, or promote the winner, before another package's run.
  */
-export declare class BattleFought extends Rule<[
-    winner: Unit,
-    loser: Unit,
-    action: Action,
-    attack: number,
-    defence: number
-], void> {
-}
+export declare class BattleFought extends Rule<
+  [winner: Unit, loser: Unit, action: Action, attack: number, defence: number],
+  void
+> {}
 export default BattleFought;
