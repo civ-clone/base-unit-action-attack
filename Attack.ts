@@ -8,6 +8,7 @@ import {
 } from '@civ-clone/core-unit/UnitRegistry';
 import Action from '@civ-clone/core-unit/Action';
 import AttackRolls from './Rules/AttackRolls';
+import BattleFought from './Rules/BattleFought';
 import BattleStrength from './Rules/BattleStrength';
 import CombatResolver, {
   CombatResult,
@@ -92,6 +93,7 @@ export class Attack extends Action {
     }
 
     if (this.winsRolls(defender, attack, defence, power)) {
+      this.ruleRegistry().process(BattleFought, this.unit(), defender, this);
       this.ruleRegistry().process(Defeated, defender, this.unit(), this);
 
       this.unit().moves().subtract(power, this.constructor.name);
@@ -101,6 +103,7 @@ export class Attack extends Action {
       return;
     }
 
+    this.ruleRegistry().process(BattleFought, defender, this.unit(), this);
     this.ruleRegistry().process(Defeated, this.unit(), defender, this);
 
     this.ruleRegistry().process(Moved, this.unit(), this);
@@ -178,7 +181,7 @@ export class Attack extends Action {
   }
 
   /**
-   * Applies a `CombatResolver`'s result: the winner keeps the damage it took, the loser is `Defeated`, an attacker that
+   * Applies a `CombatResolver`'s result: the winner keeps the damage it took, `BattleFought` is processed, the loser is `Defeated`, an attacker that
    *  won spends `power` of its moves as after the single roll, and then `Damaged` is processed for a winner that took
    *  damage, before `Moved`. A result that doesn't name this battle's attacker and defender as winner and loser, or that
    *  leaves the winner with no hit points, is a bug in the ruleset: it throws `CombatResultError` and changes nothing.
@@ -215,6 +218,7 @@ export class Attack extends Action {
       winner.setDamage(winner.damage() + damage);
     }
 
+    this.ruleRegistry().process(BattleFought, winner, loser, this);
     this.ruleRegistry().process(Defeated, loser, winner, this);
 
     if (winner === attacker) {

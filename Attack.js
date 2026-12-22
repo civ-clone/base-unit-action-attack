@@ -5,6 +5,7 @@ const RuleRegistry_1 = require("@civ-clone/core-rule/RuleRegistry");
 const UnitRegistry_1 = require("@civ-clone/core-unit/UnitRegistry");
 const Action_1 = require("@civ-clone/core-unit/Action");
 const AttackRolls_1 = require("./Rules/AttackRolls");
+const BattleFought_1 = require("./Rules/BattleFought");
 const BattleStrength_1 = require("./Rules/BattleStrength");
 const CombatResolver_1 = require("@civ-clone/core-unit/Rules/CombatResolver");
 const Damaged_1 = require("@civ-clone/core-unit/Rules/Damaged");
@@ -46,11 +47,13 @@ class Attack extends Action_1.default {
             return;
         }
         if (this.winsRolls(defender, attack, defence, power)) {
+            this.ruleRegistry().process(BattleFought_1.default, this.unit(), defender, this);
             this.ruleRegistry().process(Defeated_1.default, defender, this.unit(), this);
             this.unit().moves().subtract(power, this.constructor.name);
             this.ruleRegistry().process(Moved_1.default, this.unit(), this);
             return;
         }
+        this.ruleRegistry().process(BattleFought_1.default, defender, this.unit(), this);
         this.ruleRegistry().process(Defeated_1.default, this.unit(), defender, this);
         this.ruleRegistry().process(Moved_1.default, this.unit(), this);
     }
@@ -95,7 +98,7 @@ class Attack extends Action_1.default {
             .map(([candidate]) => candidate);
     }
     /**
-     * Applies a `CombatResolver`'s result: the winner keeps the damage it took, the loser is `Defeated`, an attacker that
+     * Applies a `CombatResolver`'s result: the winner keeps the damage it took, `BattleFought` is processed, the loser is `Defeated`, an attacker that
      *  won spends `power` of its moves as after the single roll, and then `Damaged` is processed for a winner that took
      *  damage, before `Moved`. A result that doesn't name this battle's attacker and defender as winner and loser, or that
      *  leaves the winner with no hit points, is a bug in the ruleset: it throws `CombatResultError` and changes nothing.
@@ -113,6 +116,7 @@ class Attack extends Action_1.default {
         if (damaged) {
             winner.setDamage(winner.damage() + damage);
         }
+        this.ruleRegistry().process(BattleFought_1.default, winner, loser, this);
         this.ruleRegistry().process(Defeated_1.default, loser, winner, this);
         if (winner === attacker) {
             attacker.moves().subtract(power, this.constructor.name);

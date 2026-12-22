@@ -25,6 +25,12 @@ This package adds two rules of its own, which `Attack` processes once the defend
   defeat. The largest answer is used, and it applies only to the single roll, not to a `CombatResolver`. (Civ1's
   barbarians must win twice against a city.)
 
+Once the battle is decided, and before the loser is `Defeated`, `Attack` processes `BattleFought` (`winner, loser,
+action`), whichever way it went and whether the single roll or a `CombatResolver` decided it. Both units are still on
+the map then, so a rule can read the strengths the battle was fought at (for the odds of it, say), which a `Defeated`
+rule of another package can't count on: a game's own `Defeated` rules may already have destroyed the loser or promoted
+the winner. A winner that took damage in a resolver's battle has it already; a winning attacker hasn't spent its moves.
+
 An attack of 0 never wins the single roll, though its numbers are still drawn.
 
 Each rule's first answer that isn't `undefined` is used (a `NaN` score ranks last). A rule declines through its
