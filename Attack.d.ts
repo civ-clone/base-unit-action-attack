@@ -1,8 +1,10 @@
 import { RuleRegistry } from '@civ-clone/core-rule/RuleRegistry';
 import { UnitRegistry } from '@civ-clone/core-unit/UnitRegistry';
 import Action from '@civ-clone/core-unit/Action';
+import BattleFought from './Rules/BattleFought';
 import Tile from '@civ-clone/core-world/Tile';
 import Unit from '@civ-clone/core-unit/Unit';
+export { BattleFought };
 /**
  * A `CombatResolver` gave a result `Attack` can't apply: a bug in the ruleset, not something a player did.
  */
@@ -34,10 +36,12 @@ export declare class Attack extends Action {
    */
   private rankDefenders;
   /**
-   * Applies a `CombatResolver`'s result: the winner keeps the damage it took, the loser is `Defeated`, an attacker that
-   *  won spends `power` of its moves as after the single roll, and then `Damaged` is processed for a winner that took
-   *  damage, before `Moved`. A result that doesn't name this battle's attacker and defender as winner and loser, or that
-   *  leaves the winner with no hit points, is a bug in the ruleset: it throws `CombatResultError` and changes nothing.
+   * Applies a `CombatResolver`'s result: the winner keeps the damage it took, `BattleFought` is processed (at the
+   *  result's own `attack` and `defence` where it gives them as numbers, otherwise at `used`, the strengths the
+   *  resolver was given), the loser is `Defeated`, an attacker that won spends `power` of its moves as after the single
+   *  roll, and then `Damaged` is processed for a winner that took damage, before `Moved`. A result that doesn't name
+   *  this battle's attacker and defender as winner and loser, or that leaves the winner with no hit points, is a bug in
+   *  the ruleset: it throws `CombatResultError` and changes nothing.
    */
   private resolve;
 }
