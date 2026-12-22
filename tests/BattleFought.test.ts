@@ -2,6 +2,7 @@ import { scripted, setUp } from './lib/setUp';
 import Attack, { BattleFought as Given } from '../Attack';
 import AttackRolls from '../Rules/AttackRolls';
 import BattleFought from '../Rules/BattleFought';
+import BattleStrength from '../Rules/BattleStrength';
 import CombatResolver from '@civ-clone/core-unit/Rules/CombatResolver';
 import Defeated from '@civ-clone/core-unit/Rules/Defeated';
 import Effect from '@civ-clone/core-rule/Effect';
@@ -20,17 +21,27 @@ describe('Attack: BattleFought', (): void => {
   ): void =>
     ruleRegistry.register(
       new BattleFought(
-        new Effect((winner: Unit, loser: Unit, action: Attack): void => {
-          seen.push([
-            'fought',
-            winner,
-            loser,
-            action.unit(),
-            loser.destroyed(),
-            winner.moves().value(),
-            winner.damage(),
-          ]);
-        })
+        new Effect(
+          (
+            winner: Unit,
+            loser: Unit,
+            action: Attack,
+            attack: number,
+            defence: number
+          ): void => {
+            seen.push([
+              'fought',
+              winner,
+              loser,
+              action.unit(),
+              loser.destroyed(),
+              winner.moves().value(),
+              winner.damage(),
+              attack,
+              defence,
+            ]);
+          }
+        )
       ),
       // `High`, as a game's destroying rule is: `BattleFought` still comes first.
       new Defeated(
@@ -123,7 +134,7 @@ describe('Attack: BattleFought', (): void => {
     ).perform();
 
     expect(seen).to.deep.equal([
-      ['fought', attacker, defender, attacker, false, 1, 0],
+      ['fought', attacker, defender, attacker, false, 1, 0, 2, 1],
       ['defeated', defender, attacker],
     ]);
   });
@@ -154,7 +165,7 @@ describe('Attack: BattleFought', (): void => {
     ).perform();
 
     expect(seen).to.deep.equal([
-      ['fought', defender, attacker, attacker, false, 1, 0],
+      ['fought', defender, attacker, attacker, false, 1, 0, 1, 2],
       ['defeated', attacker, defender],
     ]);
   });
@@ -240,9 +251,86 @@ describe('Attack: BattleFought', (): void => {
     ).perform();
 
     expect(seen).to.deep.equal([
-      ['fought', defender, attacker, attacker, false, 1, 3],
+      ['fought', defender, attacker, attacker, false, 1, 3, 1, 1],
       ['defeated', attacker, defender],
     ]);
+  });
+
+  it('should be given the strengths the roll was fought at: after `BattleStrength`, the attack times the moves', (): void => {
+    const {
+        attackerPlayer,
+        defenderPlayer,
+        from,
+        ruleRegistry,
+        to,
+        unit,
+        unitRegistry,
+      } = setUp(),
+      attacker = unit(from, attackerPlayer, 4, 1),
+      defender = unit(to, defenderPlayer, 1, 3),
+      seen: [string, Unit, Unit, ...any[]][] = [];
+
+    listen(ruleRegistry, seen);
+    ruleRegistry.register(
+      // A handicap halving the attack, as Civ1's easiest levels do.
+      new BattleStrength(
+        new Effect((by: Unit, against: Unit, attack): void =>
+          attack.set(attack.value() / 2)
+        )
+      )
+    );
+    attacker.moves().set(0.5);
+
+    new Attack(
+      from,
+      to,
+      attacker,
+      ruleRegistry,
+      unitRegistry,
+      scripted(0.1, 0.9).rng
+    ).perform();
+
+    expect(seen[0].slice(-2)).to.deep.equal([1, 3]);
+  });
+
+  it("should be given a `CombatResolver`'s own strengths where its result has them", (): void => {
+    const {
+        attackerPlayer,
+        defenderPlayer,
+        from,
+        ruleRegistry,
+        to,
+        unit,
+        unitRegistry,
+      } = setUp(),
+      attacker = unit(from, attackerPlayer, 1, 1),
+      seen: [string, Unit, Unit, ...any[]][] = [];
+
+    unit(to, defenderPlayer, 1, 1);
+    listen(ruleRegistry, seen);
+    ruleRegistry.register(
+      new CombatResolver(
+        new Effect((by: Unit, against: Unit) => ({
+          winner: by,
+          loser: against,
+          attackerDamage: 0,
+          defenderDamage: 0,
+          attack: 6,
+          defence: 2,
+        }))
+      )
+    );
+
+    new Attack(
+      from,
+      to,
+      attacker,
+      ruleRegistry,
+      unitRegistry,
+      scripted().rng
+    ).perform();
+
+    expect(seen[0].slice(-2)).to.deep.equal([6, 2]);
   });
 
   it("should not be processed for a `CombatResolver`'s result `Attack` refuses", (): void => {

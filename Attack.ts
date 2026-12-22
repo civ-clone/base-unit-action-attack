@@ -76,28 +76,36 @@ export class Attack extends Action {
       defence
     );
 
-    const result = this.ruleRegistry()
-      .process(
-        CombatResolver,
-        this.unit(),
-        defender,
-        attack,
-        defence,
-        power,
-        this._randomNumberGenerator
-      )
-      .find(
-        (answer: CombatResult | undefined): boolean => answer !== undefined
-      );
+    // The strengths the single roll fights at, for `BattleFought`.
+    const used: [number, number] = [attack.value() * power, defence.value()],
+      result = this.ruleRegistry()
+        .process(
+          CombatResolver,
+          this.unit(),
+          defender,
+          attack,
+          defence,
+          power,
+          this._randomNumberGenerator
+        )
+        .find(
+          (answer: CombatResult | undefined): boolean => answer !== undefined
+        );
 
     if (result !== undefined) {
-      this.resolve(result, defender, power);
+      this.resolve(result, defender, power, used);
 
       return;
     }
 
     if (this.winsRolls(defender, attack, defence, power)) {
-      this.ruleRegistry().process(BattleFought, this.unit(), defender, this);
+      this.ruleRegistry().process(
+        BattleFought,
+        this.unit(),
+        defender,
+        this,
+        ...used
+      );
       this.ruleRegistry().process(Defeated, defender, this.unit(), this);
 
       this.unit().moves().subtract(power, this.constructor.name);
@@ -107,7 +115,13 @@ export class Attack extends Action {
       return;
     }
 
-    this.ruleRegistry().process(BattleFought, defender, this.unit(), this);
+    this.ruleRegistry().process(
+      BattleFought,
+      defender,
+      this.unit(),
+      this,
+      ...used
+    );
     this.ruleRegistry().process(Defeated, this.unit(), defender, this);
 
     this.ruleRegistry().process(Moved, this.unit(), this);
@@ -185,14 +199,24 @@ export class Attack extends Action {
   }
 
   /**
-   * Applies a `CombatResolver`'s result: the winner keeps the damage it took, `BattleFought` is processed, the loser is `Defeated`, an attacker that
-   *  won spends `power` of its moves as after the single roll, and then `Damaged` is processed for a winner that took
-   *  damage, before `Moved`. A result that doesn't name this battle's attacker and defender as winner and loser, or that
+   * Applies a `CombatResolver`'s result: the winner keeps the damage it took, `BattleFought` is processed (at the
+   *  result's own `attack` and `defence` where it gives them as numbers, otherwise at `used`, the strengths the
+   *  resolver was given), the loser is `Defeated`, an attacker that won spends `power` of its moves as after the single
+   *  roll, and then `Damaged` is processed for a winner that took damage, before `Moved`. A result that doesn't name this battle's attacker and defender as winner and loser, or that
    *  leaves the winner with no hit points, is a bug in the ruleset: it throws `CombatResultError` and changes nothing.
    */
-  private resolve(result: CombatResult, defender: Unit, power: number): void {
+  private resolve(
+    result: CombatResult & { attack?: unknown; defence?: unknown },
+    defender: Unit,
+    power: number,
+    used: [number, number]
+  ): void {
     const attacker = this.unit(),
-      { winner, loser } = result;
+      { winner, loser } = result,
+      fought: [number, number] = [
+        typeof result.attack === 'number' ? result.attack : used[0],
+        typeof result.defence === 'number' ? result.defence : used[1],
+      ];
 
     if (
       !(
@@ -222,7 +246,7 @@ export class Attack extends Action {
       winner.setDamage(winner.damage() + damage);
     }
 
-    this.ruleRegistry().process(BattleFought, winner, loser, this);
+    this.ruleRegistry().process(BattleFought, winner, loser, this, ...fought);
     this.ruleRegistry().process(Defeated, loser, winner, this);
 
     if (winner === attacker) {

@@ -36,9 +36,10 @@ export declare class Attack extends Action {
    */
   private rankDefenders;
   /**
-   * Applies a `CombatResolver`'s result: the winner keeps the damage it took, `BattleFought` is processed, the loser is `Defeated`, an attacker that
-   *  won spends `power` of its moves as after the single roll, and then `Damaged` is processed for a winner that took
-   *  damage, before `Moved`. A result that doesn't name this battle's attacker and defender as winner and loser, or that
+   * Applies a `CombatResolver`'s result: the winner keeps the damage it took, `BattleFought` is processed (at the
+   *  result's own `attack` and `defence` where it gives them as numbers, otherwise at `used`, the strengths the
+   *  resolver was given), the loser is `Defeated`, an attacker that won spends `power` of its moves as after the single
+   *  roll, and then `Damaged` is processed for a winner that took damage, before `Moved`. A result that doesn't name this battle's attacker and defender as winner and loser, or that
    *  leaves the winner with no hit points, is a bug in the ruleset: it throws `CombatResultError` and changes nothing.
    */
   private resolve;

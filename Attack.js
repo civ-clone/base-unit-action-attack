@@ -40,21 +40,22 @@ class Attack extends Action_1.default {
             : this.rankDefenders(candidates), power = Math.min(1, this.unit().moves().value());
         // The handicaps that are part of the fight, not of choosing who fights it.
         this.ruleRegistry().process(BattleStrength_1.default, this.unit(), defender, attack, defence);
-        const result = this.ruleRegistry()
+        // The strengths the single roll fights at, for `BattleFought`.
+        const used = [attack.value() * power, defence.value()], result = this.ruleRegistry()
             .process(CombatResolver_1.default, this.unit(), defender, attack, defence, power, this._randomNumberGenerator)
             .find((answer) => answer !== undefined);
         if (result !== undefined) {
-            this.resolve(result, defender, power);
+            this.resolve(result, defender, power, used);
             return;
         }
         if (this.winsRolls(defender, attack, defence, power)) {
-            this.ruleRegistry().process(BattleFought_1.default, this.unit(), defender, this);
+            this.ruleRegistry().process(BattleFought_1.default, this.unit(), defender, this, ...used);
             this.ruleRegistry().process(Defeated_1.default, defender, this.unit(), this);
             this.unit().moves().subtract(power, this.constructor.name);
             this.ruleRegistry().process(Moved_1.default, this.unit(), this);
             return;
         }
-        this.ruleRegistry().process(BattleFought_1.default, defender, this.unit(), this);
+        this.ruleRegistry().process(BattleFought_1.default, defender, this.unit(), this, ...used);
         this.ruleRegistry().process(Defeated_1.default, this.unit(), defender, this);
         this.ruleRegistry().process(Moved_1.default, this.unit(), this);
     }
@@ -99,13 +100,17 @@ class Attack extends Action_1.default {
             .map(([candidate]) => candidate);
     }
     /**
-     * Applies a `CombatResolver`'s result: the winner keeps the damage it took, `BattleFought` is processed, the loser is `Defeated`, an attacker that
-     *  won spends `power` of its moves as after the single roll, and then `Damaged` is processed for a winner that took
-     *  damage, before `Moved`. A result that doesn't name this battle's attacker and defender as winner and loser, or that
+     * Applies a `CombatResolver`'s result: the winner keeps the damage it took, `BattleFought` is processed (at the
+     *  result's own `attack` and `defence` where it gives them as numbers, otherwise at `used`, the strengths the
+     *  resolver was given), the loser is `Defeated`, an attacker that won spends `power` of its moves as after the single
+     *  roll, and then `Damaged` is processed for a winner that took damage, before `Moved`. A result that doesn't name this battle's attacker and defender as winner and loser, or that
      *  leaves the winner with no hit points, is a bug in the ruleset: it throws `CombatResultError` and changes nothing.
      */
-    resolve(result, defender, power) {
-        const attacker = this.unit(), { winner, loser } = result;
+    resolve(result, defender, power, used) {
+        const attacker = this.unit(), { winner, loser } = result, fought = [
+            typeof result.attack === 'number' ? result.attack : used[0],
+            typeof result.defence === 'number' ? result.defence : used[1],
+        ];
         if (!((winner === attacker && loser === defender) ||
             (winner === defender && loser === attacker))) {
             throw new CombatResultError('A CombatResolver result must name the attacker and the defender as the winner and the loser, one each.');
@@ -117,7 +122,7 @@ class Attack extends Action_1.default {
         if (damaged) {
             winner.setDamage(winner.damage() + damage);
         }
-        this.ruleRegistry().process(BattleFought_1.default, winner, loser, this);
+        this.ruleRegistry().process(BattleFought_1.default, winner, loser, this, ...fought);
         this.ruleRegistry().process(Defeated_1.default, loser, winner, this);
         if (winner === attacker) {
             attacker.moves().subtract(power, this.constructor.name);
