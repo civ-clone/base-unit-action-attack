@@ -1,8 +1,10 @@
 import { RuleRegistry } from '@civ-clone/core-rule/RuleRegistry';
 import { UnitRegistry } from '@civ-clone/core-unit/UnitRegistry';
 import Action from '@civ-clone/core-unit/Action';
+import BattleFought from './Rules/BattleFought';
 import Tile from '@civ-clone/core-world/Tile';
 import Unit from '@civ-clone/core-unit/Unit';
+export { BattleFought };
 /**
  * A `CombatResolver` gave a result `Attack` can't apply: a bug in the ruleset, not something a player did.
  */

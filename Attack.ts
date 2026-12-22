@@ -22,6 +22,10 @@ import Unit from '@civ-clone/core-unit/Unit';
 import { instance as rngInstance } from '@civ-clone/core-random';
 import strength from '@civ-clone/core-unit/strength';
 
+// Given here too, so a package can find the rule type through a module every release has, without importing one that
+//  older releases lack: `BattleFought` is in this release and later.
+export { BattleFought };
+
 /**
  * A `CombatResolver` gave a result `Attack` can't apply: a bug in the ruleset, not something a player did.
  */

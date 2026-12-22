@@ -1,11 +1,12 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.Attack = exports.CombatResultError = void 0;
+exports.Attack = exports.CombatResultError = exports.BattleFought = void 0;
 const RuleRegistry_1 = require("@civ-clone/core-rule/RuleRegistry");
 const UnitRegistry_1 = require("@civ-clone/core-unit/UnitRegistry");
 const Action_1 = require("@civ-clone/core-unit/Action");
 const AttackRolls_1 = require("./Rules/AttackRolls");
 const BattleFought_1 = require("./Rules/BattleFought");
+exports.BattleFought = BattleFought_1.default;
 const BattleStrength_1 = require("./Rules/BattleStrength");
 const CombatResolver_1 = require("@civ-clone/core-unit/Rules/CombatResolver");
 const Damaged_1 = require("@civ-clone/core-unit/Rules/Damaged");

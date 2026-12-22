@@ -30,6 +30,7 @@ action`), whichever way it went and whether the single roll or a `CombatResolver
 the map then, so a rule can read the strengths the battle was fought at (for the odds of it, say), which a `Defeated`
 rule of another package can't count on: a game's own `Defeated` rules may already have destroyed the loser or promoted
 the winner. A winner that took damage in a resolver's battle has it already; a winning attacker hasn't spent its moves.
+`BattleFought` is given from `Attack` too, so a package can find it through a module every release has.
 
 An attack of 0 never wins the single roll, though its numbers are still drawn.
 

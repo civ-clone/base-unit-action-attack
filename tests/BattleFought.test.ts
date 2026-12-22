@@ -1,5 +1,6 @@
 import { scripted, setUp } from './lib/setUp';
-import Attack from '../Attack';
+import Attack, { BattleFought as Given } from '../Attack';
+import AttackRolls from '../Rules/AttackRolls';
 import BattleFought from '../Rules/BattleFought';
 import CombatResolver from '@civ-clone/core-unit/Rules/CombatResolver';
 import Defeated from '@civ-clone/core-unit/Rules/Defeated';
@@ -104,6 +105,10 @@ describe('Attack: BattleFought', (): void => {
     ]);
   });
 
+  it('should be given by the module `Attack` is in', (): void => {
+    expect(Given).to.equal(BattleFought);
+  });
+
   it('should be processed once for a battle lost on a later roll', (): void => {
     const {
         attackerPlayer,
@@ -114,20 +119,21 @@ describe('Attack: BattleFought', (): void => {
         unit,
         unitRegistry,
       } = setUp(),
-      attacker = unit(from, attackerPlayer, 0, 1),
+      attacker = unit(from, attackerPlayer, 1, 1),
       defender = unit(to, defenderPlayer, 1, 1),
       seen: [string, Unit, Unit, ...any[]][] = [];
 
     listen(ruleRegistry, seen);
+    ruleRegistry.register(new AttackRolls(new Effect((): number => 2)));
 
-    // An attack of 0 never wins, though its roll is drawn.
+    // The first roll won, the second lost.
     new Attack(
       from,
       to,
       attacker,
       ruleRegistry,
       unitRegistry,
-      scripted(0.9, 0.1).rng
+      scripted(0.9, 0.1, 0.1, 0.9).rng
     ).perform();
 
     expect(seen.map(([kind]) => kind)).to.deep.equal(['fought', 'defeated']);
