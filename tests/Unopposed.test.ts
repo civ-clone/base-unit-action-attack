@@ -10,7 +10,7 @@ import Unopposed from '../Rules/Unopposed';
 import { expect } from 'chai';
 
 describe('Attack: unopposed', (): void => {
-  const attack = (answer: boolean | void) => {
+  const attack = (...answers: (boolean | void)[]) => {
     const context = setUp(),
       { attackerPlayer, defenderPlayer, from, ruleRegistry, to } = context,
       attacker = context.unit(from, attackerPlayer, 2, 1, 1),
@@ -18,6 +18,7 @@ describe('Attack: unopposed', (): void => {
       best = context.unit(to, defenderPlayer, 0, 1),
       heard: string[] = [],
       asked: unknown[] = [],
+      rolls = scripted(1, 0),
       hear = (name: string) => new Effect((): any => void heard.push(name)),
       action = new Attack(
         from,
@@ -25,16 +26,19 @@ describe('Attack: unopposed', (): void => {
         attacker,
         ruleRegistry,
         context.unitRegistry,
-        scripted(1, 0).rng
+        rolls.rng
       );
 
     ruleRegistry.register(
-      new Unopposed(
-        new Effect((...args: [Unit, Unit, any]): boolean | void => {
-          asked.push(...args);
+      ...answers.map(
+        (answer) =>
+          new Unopposed(
+            new Effect((...args: [Unit, Unit, any]): boolean | void => {
+              asked.push(...args);
 
-          return answer;
-        })
+              return answer;
+            })
+          )
       ),
       new BattleStrength(hear('strength')),
       new CombatResolver(hear('resolver')),
@@ -54,6 +58,13 @@ describe('Attack: unopposed', (): void => {
     expect(asked[0]).to.equal(attacker);
     expect(asked[1]).to.equal(best);
     expect(asked[2]).to.equal(action);
+    expect(heard).to.eql([]);
+    expect(attacker.moves().value()).to.equal(1);
+  });
+
+  it('should be over if any rule says so, though another does not', (): void => {
+    const { attacker, heard } = attack(false, true);
+
     expect(heard).to.eql([]);
     expect(attacker.moves().value()).to.equal(1);
   });
