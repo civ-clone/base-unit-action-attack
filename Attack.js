@@ -105,9 +105,10 @@ class Attack extends Action_1.default {
      * Applies a `CombatResolver`'s result: the winner keeps the damage it took, `BattleFought` is processed (at the
      *  result's own `attack` and `defence` where it gives them as numbers, otherwise at `used`, the strengths the
      *  resolver was given), the loser is `Defeated`, an attacker that won spends `power` of its moves as after the single
-     *  roll, and then `Damaged` is processed for a winner that took damage, before `Moved`. A result that doesn't name
-     *  this battle's attacker and defender as winner and loser, or that leaves the winner with no hit points, is a bug in
-     *  the ruleset: it throws `CombatResultError` and changes nothing.
+     *  roll, and then `Damaged` is processed for a winner that took damage, before `Moved`. With a `retreat`, the loser
+     *  keeps its damage too and gets away instead (`retreat`). A result that doesn't name this battle's attacker and
+     *  defender as winner and loser, that leaves the winner, or one that gets away, with no hit points, or that has one get
+     *  away to a tile it can't, is a bug in the ruleset: it throws `CombatResultError` and changes nothing.
      */
     resolve(result, defender, power, used) {
         var _a;
@@ -120,6 +121,12 @@ class Attack extends Action_1.default {
             throw new CombatResultError('A CombatResolver result must name the attacker and the defender as the winner and the loser, one each.');
         }
         const damageTo = (unit) => unit === attacker ? result.attackerDamage : result.defenderDamage, retreat = (_a = result.retreat) !== null && _a !== void 0 ? _a : null, survivors = retreat === null ? [winner] : [winner, loser];
+        if (retreat !== null &&
+            (loser === attacker
+                ? retreat !== attacker.tile()
+                : retreat === attacker.tile() || retreat === defender.tile())) {
+            throw new CombatResultError('A CombatResolver result must have an attacker retreat to its own tile, and a defender to neither its own nor the attacker\'s.');
+        }
         survivors.forEach((unit) => {
             const damage = damageTo(unit), [, maximum] = unit.hitPoints();
             if (damage > 0 && unit.damage() + damage >= maximum) {

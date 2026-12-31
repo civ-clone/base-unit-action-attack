@@ -26,7 +26,7 @@ This package adds two rules of its own, which `Attack` processes once the defend
   barbarians must win twice against a city.)
 
 Once the battle is decided, and before the loser is `Defeated`, `Attack` processes `BattleFought` (`winner, loser,
-action, attack, defence`), whichever way it went and whether the single roll or a `CombatResolver` decided it. `attack`
+action, attack, defence`), whichever of them won and whether the single roll or a `CombatResolver` decided it. `attack`
 and `defence` are the strengths it was fought at: for the single roll, the attack times the share of a full attack the
 attacker had the moves for, and the defence, both after the `BattleStrength` rules; for a resolver's battle, the
 `attack` and `defence` its result gives, where it gives them as numbers, otherwise the strengths it was given. Both
@@ -38,7 +38,10 @@ is given from `Attack` too, so a package can find it through a module every rele
 A resolver's result can also name a tile to `retreat` to. Then the loser isn't `Defeated`: both units keep the damage the
 result gives them (which has to leave both alive), the loser is put on that tile, the attacker spends `power`, and
 `Retreated` is processed (`unit, from, to, action`), then `Damaged` for each that took damage, and `Moved`. An attacker's
-`retreat` is the tile it attacked from. Nobody won, so there is no `BattleFought`. (Civ3's fast units get away from slow
+`retreat` is the tile it attacked from, and a defender's is neither that nor its own; any other throws, as does a result
+that leaves either dead. Nobody won, so there is no `BattleFought`. `RetreatResult` is the result's type. The unit is moved
+by `setTile` alone, so ending its job, its being fortified, what it carries and what it sees are for the game's
+`Retreated` rules. (Civ3's fast units get away from slow
 ones this way.)
 
 An attack of 0 never wins the single roll, though its numbers are still drawn.
