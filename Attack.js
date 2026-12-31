@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.Attack = exports.CombatResultError = exports.Retreated = exports.BattleFought = void 0;
+exports.Attack = exports.CombatResultError = exports.Unopposed = exports.Retreated = exports.BattleFought = void 0;
 const RuleRegistry_1 = require("@civ-clone/core-rule/RuleRegistry");
 const UnitRegistry_1 = require("@civ-clone/core-unit/UnitRegistry");
 const Action_1 = require("@civ-clone/core-unit/Action");
@@ -15,6 +15,8 @@ const DefenderRank_1 = require("@civ-clone/core-unit/Rules/DefenderRank");
 const Moved_1 = require("@civ-clone/core-unit/Rules/Moved");
 const Retreated_1 = require("./Rules/Retreated");
 exports.Retreated = Retreated_1.default;
+const Unopposed_1 = require("./Rules/Unopposed");
+exports.Unopposed = Unopposed_1.default;
 const core_random_1 = require("@civ-clone/core-random");
 const strength_1 = require("@civ-clone/core-unit/strength");
 /**
@@ -40,6 +42,11 @@ class Attack extends Action_1.default {
         ]), [[defender, [attack, defence]]] = this.ruleRegistry().get(DefenderRank_1.default).length === 0
             ? candidates.sort(([, [, a]], [, [, b]]) => b.value() - a.value())
             : this.rankDefenders(candidates), power = Math.min(1, this.unit().moves().value());
+        if (this.ruleRegistry()
+            .process(Unopposed_1.default, this.unit(), defender, this)
+            .some((answer) => answer === true)) {
+            return;
+        }
         // The handicaps that are part of the fight, not of choosing who fights it.
         this.ruleRegistry().process(BattleStrength_1.default, this.unit(), defender, attack, defence);
         // The strengths the single roll fights at, for `BattleFought`.
