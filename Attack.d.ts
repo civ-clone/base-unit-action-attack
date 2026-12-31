@@ -2,9 +2,18 @@ import { RuleRegistry } from '@civ-clone/core-rule/RuleRegistry';
 import { UnitRegistry } from '@civ-clone/core-unit/UnitRegistry';
 import Action from '@civ-clone/core-unit/Action';
 import BattleFought from './Rules/BattleFought';
+import { CombatResult } from '@civ-clone/core-unit/Rules/CombatResolver';
+import Retreated from './Rules/Retreated';
 import Tile from '@civ-clone/core-world/Tile';
 import Unit from '@civ-clone/core-unit/Unit';
-export { BattleFought };
+export { BattleFought, Retreated };
+/**
+ * A `CombatResolver`'s result where the loser gets away to `retreat` with what the damage leaves of it, instead of being
+ *  destroyed. An attacker's is the tile it attacked from.
+ */
+export interface RetreatResult extends CombatResult {
+  retreat?: Tile;
+}
 /**
  * A `CombatResolver` gave a result `Attack` can't apply: a bug in the ruleset, not something a player did.
  */
@@ -39,10 +48,13 @@ export declare class Attack extends Action {
    * Applies a `CombatResolver`'s result: the winner keeps the damage it took, `BattleFought` is processed (at the
    *  result's own `attack` and `defence` where it gives them as numbers, otherwise at `used`, the strengths the
    *  resolver was given), the loser is `Defeated`, an attacker that won spends `power` of its moves as after the single
-   *  roll, and then `Damaged` is processed for a winner that took damage, before `Moved`. A result that doesn't name
-   *  this battle's attacker and defender as winner and loser, or that leaves the winner with no hit points, is a bug in
-   *  the ruleset: it throws `CombatResultError` and changes nothing.
+   *  roll, and then `Damaged` is processed for a winner that took damage, before `Moved`. With a `retreat`, the loser
+   *  keeps its damage too and gets away instead (`retreat`). A result that doesn't name this battle's attacker and
+   *  defender as winner and loser, that leaves the winner, or one that gets away, with no hit points, or that has one get
+   *  away to a tile it can't, is a bug in the ruleset: it throws `CombatResultError` and changes nothing.
    */
   private resolve;
+  /** Nobody won: `unit` is on `to` with what's left of it. */
+  private retreat;
 }
 export default Attack;
