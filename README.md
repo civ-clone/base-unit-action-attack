@@ -35,6 +35,12 @@ package can't count on: a game's own `Defeated` rules may already have destroyed
 winner that took damage in a resolver's battle has it already; a winning attacker hasn't spent its moves. `BattleFought`
 is given from `Attack` too, so a package can find it through a module every release has.
 
+A resolver's result can also name a tile to `retreat` to. Then the loser isn't `Defeated`: both units keep the damage the
+result gives them (which has to leave both alive), the loser is put on that tile, the attacker spends `power`, and
+`Retreated` is processed (`unit, from, to, action`), then `Damaged` for each that took damage, and `Moved`. An attacker's
+`retreat` is the tile it attacked from. Nobody won, so there is no `BattleFought`. (Civ3's fast units get away from slow
+ones this way.)
+
 An attack of 0 never wins the single roll, though its numbers are still drawn.
 
 Each rule's first answer that isn't `undefined` is used (a `NaN` score ranks last). A rule declines through its

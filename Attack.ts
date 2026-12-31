@@ -17,6 +17,7 @@ import Damaged from '@civ-clone/core-unit/Rules/Damaged';
 import Defeated from '@civ-clone/core-unit/Rules/Defeated';
 import DefenderRank from '@civ-clone/core-unit/Rules/DefenderRank';
 import Moved from '@civ-clone/core-unit/Rules/Moved';
+import Retreated from './Rules/Retreated';
 import Tile from '@civ-clone/core-world/Tile';
 import Unit from '@civ-clone/core-unit/Unit';
 import { instance as rngInstance } from '@civ-clone/core-random';
@@ -24,7 +25,7 @@ import strength from '@civ-clone/core-unit/strength';
 
 // Given here too, so a package can find the rule type through a module every release has, without importing one that
 //  older releases lack: `BattleFought` is in this release and later.
-export { BattleFought };
+export { BattleFought, Retreated };
 
 /**
  * A `CombatResolver` gave a result `Attack` can't apply: a bug in the ruleset, not something a player did.
@@ -207,7 +208,11 @@ export class Attack extends Action {
    *  the ruleset: it throws `CombatResultError` and changes nothing.
    */
   private resolve(
-    result: CombatResult & { attack?: unknown; defence?: unknown },
+    result: CombatResult & {
+      attack?: unknown;
+      defence?: unknown;
+      retreat?: Tile;
+    },
     defender: Unit,
     power: number,
     used: [number, number]
@@ -230,21 +235,42 @@ export class Attack extends Action {
       );
     }
 
-    const damage =
-        winner === attacker ? result.attackerDamage : result.defenderDamage,
-      damaged = damage > 0,
-      [, maximum] = winner.hitPoints();
+    const damageTo = (unit: Unit): number =>
+        unit === attacker ? result.attackerDamage : result.defenderDamage,
+      retreat = result.retreat ?? null,
+      survivors = retreat === null ? [winner] : [winner, loser];
 
-    if (damaged && winner.damage() + damage >= maximum) {
-      throw new CombatResultError(
-        `A CombatResolver result must leave the winner alive: ${
-          winner.damage() + damage
-        } damage of ${maximum} hit points.`
+    survivors.forEach((unit: Unit): void => {
+      const damage = damageTo(unit),
+        [, maximum] = unit.hitPoints();
+
+      if (damage > 0 && unit.damage() + damage >= maximum) {
+        throw new CombatResultError(
+          `A CombatResolver result must leave ${
+            unit === winner ? 'the winner' : 'a unit that retreats'
+          } alive: ${unit.damage() + damage} damage of ${maximum} hit points.`
+        );
+      }
+    });
+
+    survivors
+      .filter((unit: Unit): boolean => damageTo(unit) > 0)
+      .forEach((unit: Unit): void =>
+        unit.setDamage(unit.damage() + damageTo(unit))
       );
-    }
 
-    if (damaged) {
-      winner.setDamage(winner.damage() + damage);
+    const damaged = damageTo(winner) > 0;
+
+    if (retreat !== null) {
+      this.retreat(
+        loser,
+        winner,
+        retreat,
+        power,
+        survivors.filter((unit: Unit): boolean => damageTo(unit) > 0)
+      );
+
+      return;
     }
 
     this.ruleRegistry().process(BattleFought, winner, loser, this, ...fought);
@@ -257,6 +283,36 @@ export class Attack extends Action {
     if (damaged) {
       this.ruleRegistry().process(Damaged, winner, loser, this);
     }
+
+    this.ruleRegistry().process(Moved, attacker, this);
+  }
+
+  /** Nobody won: `unit` is on `to` with what's left of it. */
+  private retreat(
+    unit: Unit,
+    from: Unit,
+    to: Tile,
+    power: number,
+    damaged: Unit[]
+  ): void {
+    const attacker = this.unit();
+
+    if (unit.tile() !== to) {
+      unit.setTile(to);
+    }
+
+    attacker.moves().subtract(power, this.constructor.name);
+
+    this.ruleRegistry().process(Retreated, unit, from, to, this);
+
+    damaged.forEach((one: Unit): void => {
+      this.ruleRegistry().process(
+        Damaged,
+        one,
+        one === unit ? from : unit,
+        this
+      );
+    });
 
     this.ruleRegistry().process(Moved, attacker, this);
   }
