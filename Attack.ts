@@ -18,14 +18,15 @@ import Defeated from '@civ-clone/core-unit/Rules/Defeated';
 import DefenderRank from '@civ-clone/core-unit/Rules/DefenderRank';
 import Moved from '@civ-clone/core-unit/Rules/Moved';
 import Retreated from './Rules/Retreated';
+import Unopposed from './Rules/Unopposed';
 import Tile from '@civ-clone/core-world/Tile';
 import Unit from '@civ-clone/core-unit/Unit';
 import { instance as rngInstance } from '@civ-clone/core-random';
 import strength from '@civ-clone/core-unit/strength';
 
 // Given here too, so a package can find the rule type through a module every release has, without importing one that
-//  older releases lack: `BattleFought` is in this release and later.
-export { BattleFought, Retreated };
+//  older releases lack.
+export { BattleFought, Retreated, Unopposed };
 
 /**
  * A `CombatResolver`'s result where the loser gets away to `retreat` with what the damage leaves of it, instead of being
@@ -75,6 +76,14 @@ export class Attack extends Action {
             )
           : this.rankDefenders(candidates),
       power = Math.min(1, this.unit().moves().value());
+
+    if (
+      this.ruleRegistry()
+        .process(Unopposed, this.unit(), defender, this)
+        .some((answer: boolean | void): boolean => answer === true)
+    ) {
+      return;
+    }
 
     // The handicaps that are part of the fight, not of choosing who fights it.
     this.ruleRegistry().process(

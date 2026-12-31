@@ -4,9 +4,10 @@ import Action from '@civ-clone/core-unit/Action';
 import BattleFought from './Rules/BattleFought';
 import { CombatResult } from '@civ-clone/core-unit/Rules/CombatResolver';
 import Retreated from './Rules/Retreated';
+import Unopposed from './Rules/Unopposed';
 import Tile from '@civ-clone/core-world/Tile';
 import Unit from '@civ-clone/core-unit/Unit';
-export { BattleFought, Retreated };
+export { BattleFought, Retreated, Unopposed };
 /**
  * A `CombatResolver`'s result where the loser gets away to `retreat` with what the damage leaves of it, instead of being
  *  destroyed. An attacker's is the tile it attacked from.

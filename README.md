@@ -44,6 +44,10 @@ by `setTile` alone, so ending its job, its being fortified, what it carries and 
 `Retreated` rules. (Civ3's fast units get away from slow
 ones this way.)
 
+An `Unopposed` rule (`unit, defender, action`) that answers `true` has the attack be over before any of this: there was
+nobody to fight, and the rule has done all that comes of it. (Civ3's Workers, Settlers and artillery are captured by
+whoever walks onto them this way.)
+
 An attack of 0 never wins the single roll, though its numbers are still drawn.
 
 Each rule's first answer that isn't `undefined` is used (a `NaN` score ranks last). A rule declines through its
