@@ -125,7 +125,7 @@ class Attack extends Action_1.default {
             (loser === attacker
                 ? retreat !== attacker.tile()
                 : retreat === attacker.tile() || retreat === defender.tile())) {
-            throw new CombatResultError('A CombatResolver result must have an attacker retreat to its own tile, and a defender to neither its own nor the attacker\'s.');
+            throw new CombatResultError("A CombatResolver result must have an attacker retreat to its own tile, and a defender to neither its own nor the attacker's.");
         }
         survivors.forEach((unit) => {
             const damage = damageTo(unit), [, maximum] = unit.hitPoints();
